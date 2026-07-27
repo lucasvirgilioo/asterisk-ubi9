@@ -1,0 +1,43 @@
+# Default deployment: Asterisk 22.10.1 with the chan_pjsip stack.
+# Podman-first (also works with Docker Compose).
+#
+#   podman-compose up -d
+#   podman-compose logs -f
+#
+# For the legacy chan_sip build (Asterisk 20), use:
+#   podman-compose -f docker-compose.chan_sip.yml up -d
+services:
+  asterisk:
+    build:
+      context: .
+      dockerfile: Containerfile
+      args:
+        AST_VERSION: "22.10.1"
+        SIP_DRIVER: "pjsip"
+        CODEC_AST_TAG: "ast220"
+    image: asterisk:22.10.1
+    container_name: asterisk
+    # RTP straight on the host interface, no per-port proxy.
+    network_mode: host
+    # Time for 'core stop gracefully' to drain calls before SIGKILL.
+    stop_grace_period: 300s
+    # Rootless Podman: map your host uid -> asterisk (1000) in the container so
+    # the mounted TLS key (owned by your host user) is readable. Without it,
+    # host files show up as root:root and TLS fails to load.
+    userns_mode: keep-id
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "asterisk", "-rx", "core waitfullybooted"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    volumes:
+      - ./config/pjsip:/etc/asterisk:Z
+      - asterisk-spool:/var/spool/asterisk
+      # /usr/lib64/asterisk is NOT a volume: modules are an immutable image artifact.
+    restart: unless-stopped
+
+volumes:
+  asterisk-spool:

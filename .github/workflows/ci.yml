@@ -1,0 +1,62 @@
+name: CI
+
+# Builds every image variant and runs a boot smoke test.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-test:
+    name: build ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: pjsip-22
+            ast_version: "22.10.1"
+            sip_driver: pjsip
+            codec_tag: ast220
+            tag: "asterisk:22.10.1"
+            sip_mod: chan_pjsip
+          - name: chan_sip-20
+            ast_version: "20.20.1"
+            sip_driver: chan_sip
+            codec_tag: ast200
+            tag: "asterisk:20.20.1-chan_sip"
+            sip_mod: chan_sip
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image (${{ matrix.name }})
+        run: |
+          podman build --format docker \
+            --build-arg AST_VERSION=${{ matrix.ast_version }} \
+            --build-arg SIP_DRIVER=${{ matrix.sip_driver }} \
+            --build-arg CODEC_AST_TAG=${{ matrix.codec_tag }} \
+            -t ${{ matrix.tag }} .
+
+      - name: Smoke test
+        env:
+          ENGINE: podman
+          SIP_MOD: ${{ matrix.sip_mod }}
+        run: ./scripts/smoke-test.sh ${{ matrix.tag }}
+
+      # Publish to GHCR on tags (optional; needs packages: write permission).
+      - name: Log in to GHCR
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      - name: Push image
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          DEST="ghcr.io/${{ github.repository }}/${{ matrix.tag }}"
+          podman tag ${{ matrix.tag }} "$DEST"
+          podman push "$DEST"

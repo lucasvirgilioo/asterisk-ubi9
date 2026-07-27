@@ -1,0 +1,20 @@
+# TLS material — never commit private keys / certs (generated per deploy)
+**/keys/*.crt
+**/keys/*.key
+**/keys/*.pem
+**/keys/*.csr
+
+# Local build/scratch
+scratch/
+*.log
+*.orig
+build*.log
+
+# Editor/OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Local tooling
+.claude/

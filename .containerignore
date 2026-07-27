@@ -1,0 +1,20 @@
+# Build context excludes. Keep the context small and never bake secrets.
+.git
+.github
+.gitignore
+.containerignore
+*.md
+LICENSE
+CHANGELOG.md
+Makefile
+VERSION
+docker-compose*.yml
+compose*.yml
+# Never bake TLS material into the image (mounted via volume at runtime):
+**/keys/*.crt
+**/keys/*.key
+**/keys/*.pem
+# Misc
+**/*.log
+**/*.orig
+scratch/

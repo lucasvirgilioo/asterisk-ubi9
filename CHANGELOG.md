@@ -1,0 +1,52 @@
+# Changelog
+
+All notable changes to this project are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+Project versioning is independent of the Asterisk version each image ships.
+The image matrix built by a given release is listed under each entry.
+
+## [1.1.0] - 2026-07-27
+
+### Added
+- Legacy **Asterisk 20.20.1** variant with the `chan_sip` channel driver
+  (`SIP_DRIVER=chan_sip`), pinned to 20.x since `chan_sip` was removed in
+  Asterisk 21. Image tag `asterisk:20.20.1-chan_sip`.
+- Parameterized `Containerfile` via build-args (`AST_VERSION`, `SIP_DRIVER`,
+  `CODEC_AST_TAG`, `CODEC_VARIANT`) — a single image definition builds every
+  supported version/driver combination.
+- Per-variant configuration trees: `config/pjsip/` and `config/chan_sip/`.
+- `Makefile` with build/test/up/down targets per variant.
+- GitHub Actions CI (`.github/workflows/ci.yml`): builds both variants and runs
+  a boot smoke test (fully-booted + expected SIP driver + transports).
+- `LICENSE` (MIT), `CHANGELOG.md`, `VERSION`.
+
+### Changed
+- `g729`/`g723` codec tag is now a build-arg (`CODEC_AST_TAG`): `ast220` for
+  Asterisk 22, `ast200` for Asterisk 20.
+- Split `docker-compose.yml` (pjsip/22, default) and
+  `docker-compose.chan_sip.yml` (chan_sip/20).
+
+### Image matrix
+| Image tag | Asterisk | SIP driver |
+| --- | --- | --- |
+| `asterisk:22.10.1` | 22.10.1 | chan_pjsip |
+| `asterisk:20.20.1-chan_sip` | 20.20.1 | chan_sip (legacy) |
+
+## [1.0.0] - 2026-07-17
+
+### Added
+- Initial **Asterisk 22.10.1** image on `redhat/ubi9-minimal`, built from
+  source, multi-stage, non-root (uid 1000), tini as PID1.
+- `chan_pjsip` stack with SRTP, AMI (5038), RTP (10000-20000/udp) and
+  self-signed TLS (5061) tooling.
+- `libsrtp` built from source (shared library) to satisfy Asterisk's SRTP
+  configure check.
+- Healthcheck via `core waitfullybooted`; graceful shutdown via
+  `core stop gracefully` on SIGTERM.
+- `g729`/`g723` (ast220) + `codec_opus` binary codecs.
+
+[1.1.0]: https://github.com/OWNER/asterisk-container/releases/tag/v1.1.0
+[1.0.0]: https://github.com/OWNER/asterisk-container/releases/tag/v1.0.0

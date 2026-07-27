@@ -1,0 +1,33 @@
+# Legacy deployment: Asterisk 20.20.1 with the chan_sip channel driver.
+# chan_sip was removed in Asterisk 21, so this variant pins the 20.x series.
+#
+#   podman-compose -f docker-compose.chan_sip.yml up -d
+services:
+  asterisk:
+    build:
+      context: .
+      dockerfile: Containerfile
+      args:
+        AST_VERSION: "20.20.1"
+        SIP_DRIVER: "chan_sip"
+        CODEC_AST_TAG: "ast200"
+    image: asterisk:20.20.1-chan_sip
+    container_name: asterisk-chan-sip
+    network_mode: host
+    stop_grace_period: 300s
+    userns_mode: keep-id
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "asterisk", "-rx", "core waitfullybooted"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    volumes:
+      - ./config/chan_sip:/etc/asterisk:Z
+      - asterisk-spool-chansip:/var/spool/asterisk
+    restart: unless-stopped
+
+volumes:
+  asterisk-spool-chansip:
