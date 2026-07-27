@@ -37,7 +37,7 @@ jobs:
             extra_tags: "20-chan_sip"
             sip_mod: chan_sip
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build image (${{ matrix.name }})
         run: |
