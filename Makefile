@@ -11,7 +11,7 @@
 
 ENGINE        ?= podman
 COMPOSE       ?= podman-compose
-IMAGE         ?= asterisk
+IMAGE         ?= docker.io/lucasvirgilioo/asterisk-ubi9
 
 # pjsip / Asterisk 22
 PJSIP_TAG      ?= $(IMAGE):22.10.1

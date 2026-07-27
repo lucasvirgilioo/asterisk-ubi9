@@ -158,7 +158,7 @@ ARG SIP_DRIVER
 LABEL org.opencontainers.image.title="asterisk-ubi9" \
       org.opencontainers.image.description="Asterisk ${AST_VERSION} (${SIP_DRIVER}, TLS/SRTP) on UBI9-minimal" \
       org.opencontainers.image.version="${AST_VERSION}" \
-      org.opencontainers.image.source="https://github.com/OWNER/asterisk-container" \
+      org.opencontainers.image.source="https://github.com/lucasvirgilioo/asterisk-ubi9" \
       org.opencontainers.image.licenses="MIT"
 
 # Runtime libraries only (jansson and pjproject are bundled/static in the core)

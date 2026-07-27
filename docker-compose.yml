@@ -15,7 +15,7 @@ services:
         AST_VERSION: "22.10.1"
         SIP_DRIVER: "pjsip"
         CODEC_AST_TAG: "ast220"
-    image: asterisk:22.10.1
+    image: docker.io/lucasvirgilioo/asterisk-ubi9:22.10.1
     container_name: asterisk
     # RTP straight on the host interface, no per-port proxy.
     network_mode: host

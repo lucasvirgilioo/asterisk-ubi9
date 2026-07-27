@@ -32,8 +32,8 @@ The image matrix built by a given release is listed under each entry.
 ### Image matrix
 | Image tag | Asterisk | SIP driver |
 | --- | --- | --- |
-| `asterisk:22.10.1` | 22.10.1 | chan_pjsip |
-| `asterisk:20.20.1-chan_sip` | 20.20.1 | chan_sip (legacy) |
+| `lucasvirgilioo/asterisk-ubi9:22.10.1` | 22.10.1 | chan_pjsip |
+| `lucasvirgilioo/asterisk-ubi9:20.20.1-chan_sip` | 20.20.1 | chan_sip (legacy) |
 
 ## [1.0.0] - 2026-07-17
 
@@ -48,5 +48,5 @@ The image matrix built by a given release is listed under each entry.
   `core stop gracefully` on SIGTERM.
 - `g729`/`g723` (ast220) + `codec_opus` binary codecs.
 
-[1.1.0]: https://github.com/OWNER/asterisk-container/releases/tag/v1.1.0
-[1.0.0]: https://github.com/OWNER/asterisk-container/releases/tag/v1.0.0
+[1.1.0]: https://github.com/lucasvirgilioo/asterisk-ubi9/releases/tag/v1.1.0
+[1.0.0]: https://github.com/lucasvirgilioo/asterisk-ubi9/releases/tag/v1.0.0

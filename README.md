@@ -1,4 +1,8 @@
-# asterisk-container
+# asterisk-ubi9
+
+[![CI](https://github.com/lucasvirgilioo/asterisk-ubi9/actions/workflows/ci.yml/badge.svg)](https://github.com/lucasvirgilioo/asterisk-ubi9/actions/workflows/ci.yml)
+[![Docker Hub](https://img.shields.io/docker/pulls/lucasvirgilioo/asterisk-ubi9)](https://hub.docker.com/r/lucasvirgilioo/asterisk-ubi9)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Production-minded [Asterisk](https://www.asterisk.org/) container built **from
 source** on `redhat/ubi9-minimal`. Multi-stage, non-root, small runtime image,
@@ -11,8 +15,13 @@ Podman-first (works with Docker too).
 
 | Image tag | Asterisk | SIP driver | Notes |
 | --- | --- | --- | --- |
-| `asterisk:22.10.1` | 22.10.1 | `chan_pjsip` | Default / recommended |
-| `asterisk:20.20.1-chan_sip` | 20.20.1 | `chan_sip` | Legacy — `chan_sip` was removed in Asterisk 21 |
+| `lucasvirgilioo/asterisk-ubi9:22.10.1` (`:22`, `:latest`) | 22.10.1 | `chan_pjsip` | Default / recommended |
+| `lucasvirgilioo/asterisk-ubi9:20.20.1-chan_sip` (`:20-chan_sip`) | 20.20.1 | `chan_sip` | Legacy — `chan_sip` was removed in Asterisk 21 |
+
+```bash
+podman pull docker.io/lucasvirgilioo/asterisk-ubi9:22.10.1              # pjsip / Asterisk 22
+podman pull docker.io/lucasvirgilioo/asterisk-ubi9:20.20.1-chan_sip     # chan_sip / Asterisk 20
+```
 
 Both images share: SRTP (libsrtp from source), `codec_opus` + `g729`/`g723`
 binary codecs, AMI on 5038, RTP 10000-20000/udp, and self-signed TLS tooling on
@@ -54,8 +63,8 @@ binary codecs, AMI on 5038, RTP 10000-20000/udp, and self-signed TLS tooling on
 
 ```bash
 make build            # both variants
-make build-pjsip      # asterisk:22.10.1
-make build-chan-sip   # asterisk:20.20.1-chan_sip
+make build-pjsip      # lucasvirgilioo/asterisk-ubi9:22.10.1
+make build-chan-sip   # lucasvirgilioo/asterisk-ubi9:20.20.1-chan_sip
 ```
 
 Or directly:
@@ -65,7 +74,7 @@ podman build --format docker \
   --build-arg AST_VERSION=20.20.1 \
   --build-arg SIP_DRIVER=chan_sip \
   --build-arg CODEC_AST_TAG=ast200 \
-  -t asterisk:20.20.1-chan_sip .
+  -t docker.io/lucasvirgilioo/asterisk-ubi9:20.20.1-chan_sip .
 ```
 
 Build-args: `AST_VERSION`, `SIP_DRIVER` (`pjsip`|`chan_sip`), `CODEC_AST_TAG`
