@@ -8,6 +8,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Project versioning is independent of the Asterisk version each image ships.
 The image matrix built by a given release is listed under each entry.
 
+## [1.1.1] - 2026-07-28
+
+CI, tooling and docs only — image contents are functionally unchanged from 1.1.0.
+
+### Added
+- Automated **GitHub Release** on `v*` tags: after both variants build, test and
+  push, a release is created with notes from the matching CHANGELOG section
+  (`softprops/action-gh-release@v3`).
+- `docs/dockerhub-overview.md` — Docker Hub overview with a dynamic `IMAGE`
+  variable and build-it-yourself instructions.
+
+### Changed
+- Bumped `actions/checkout@v4` → `@v7` (drops the deprecated Node 20 runtime).
+
+### Fixed
+- Smoke test raced on CI runners: the post-boot checks now retry for a settle
+  window and dump container state/logs on failure (`core waitfullybooted` can
+  return before `chan_pjsip`/transport initialization finishes).
+
+### Image matrix
+| Image tag | Asterisk | SIP driver |
+| --- | --- | --- |
+| `lucasvirgilioo/asterisk-ubi9:22.10.1` | 22.10.1 | chan_pjsip |
+| `lucasvirgilioo/asterisk-ubi9:20.20.1-chan_sip` | 20.20.1 | chan_sip (legacy) |
+
 ## [1.1.0] - 2026-07-27
 
 ### Added
@@ -48,5 +73,6 @@ The image matrix built by a given release is listed under each entry.
   `core stop gracefully` on SIGTERM.
 - `g729`/`g723` (ast220) + `codec_opus` binary codecs.
 
+[1.1.1]: https://github.com/lucasvirgilioo/asterisk-ubi9/releases/tag/v1.1.1
 [1.1.0]: https://github.com/lucasvirgilioo/asterisk-ubi9/releases/tag/v1.1.0
 [1.0.0]: https://github.com/lucasvirgilioo/asterisk-ubi9/releases/tag/v1.0.0
