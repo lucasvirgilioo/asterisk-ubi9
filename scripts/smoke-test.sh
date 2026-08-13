@@ -7,7 +7,7 @@
 # Runs the image on the default (bridge) network with the baked config — no
 # host networking, no volumes — so it is safe to run alongside other containers
 # and in CI. Verifies: fully booted, the expected SIP driver is Running, the
-# SIP port is bound, and the g729 codec loaded.
+# SIP port is bound, the g729 codec loaded and res_odbc is present.
 #
 # Checks are retried for a settle window: on slower/faster CI runners the
 # "fully booted" flag can be set while chan_pjsip/transport init is still
@@ -51,6 +51,7 @@ retry() {
 }
 
 mod_running() { cli "module show like $SIP_MOD" | grep -q "Running"; }
+res_odbc_loaded() { cli "module show like res_odbc" | grep -q "res_odbc.so"; }
 sip_bound() {
   if [ "$SIP_MOD" = "chan_pjsip" ]; then
     cli "pjsip show transports" | grep -q "transport-udp"
@@ -81,5 +82,10 @@ retry "SIP not bound on 5060" sip_bound
 echo ">> checking codec_g729 loaded"
 cli "module show like codec_g729" | grep -q "Running" \
   || echo "   (warn) codec_g729 not loaded"
+
+# res_odbc only exists when the build stage found unixODBC headers. It loads
+# with no DSN configured, so this is a pure "was it built?" guard.
+echo ">> checking res_odbc loaded"
+retry "res_odbc not loaded (unixODBC-devel missing at build time?)" res_odbc_loaded
 
 echo "OK: $IMAGE booted — $(cli 'core show version' | head -1)"

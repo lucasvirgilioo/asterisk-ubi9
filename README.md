@@ -33,6 +33,10 @@ binary codecs, AMI on 5038, RTP 10000-20000/udp, and self-signed TLS tooling on
 - **Bundled** pjproject + jansson (`--with-pjproject-bundled --with-jansson-bundled`).
 - **libsrtp** built from source as a shared library (satisfies Asterisk's SRTP
   configure check; the static lib alone fails against `libcrypto`).
+- **ODBC + PostgreSQL**: `res_odbc`, `res_config_odbc`, `func_odbc`,
+  `cdr_odbc`, `cdr_adaptive_odbc`, `cdr_pgsql` and `res_config_pgsql` built in,
+  with `unixODBC` and `psqlodbcw.so` at runtime — enough for realtime
+  configuration and CDR in a database (see [ODBC](#odbc)).
 - **Non-root**, all ports > 1024 (no `CAP_NET_BIND_SERVICE`).
 - **Healthcheck** via `core waitfullybooted`; **graceful shutdown** via
   `core stop gracefully` on SIGTERM (trapped in the entrypoint under tini).
@@ -160,6 +164,48 @@ podman exec asterisk-chan-sip asterisk -rx "sip reload"   # chan_sip
 
 Change these before production: AMI secret (`manager.conf`), the example
 extension password (`pjsip.conf` / `sip.conf`), and the AMI ACL.
+
+## ODBC
+
+The ODBC stack is compiled in, but **no DSN is baked into the image** — mount
+your own. A minimal PostgreSQL setup:
+
+```ini
+# odbcinst.ini
+[PostgreSQL]
+Driver = /usr/lib64/psqlodbcw.so
+
+# odbc.ini — no credentials here; they belong in res_odbc.conf
+[asterisk]
+Driver     = PostgreSQL
+Servername = db
+Port       = 5432
+Database   = asterisk
+```
+
+```ini
+; res_odbc.conf
+[asterisk]
+enabled  => yes
+dsn      => asterisk
+username => asterisk
+password => secret
+pre-connect => yes
+```
+
+```bash
+podman run -d --name asterisk \
+  -v ./odbc.ini:/etc/odbc.ini:ro \
+  -v ./odbcinst.ini:/etc/odbcinst.ini:ro \
+  -v ./config/chan_sip:/etc/asterisk \
+  lucasvirgilioo/asterisk-ubi9:20.20.1-chan_sip
+
+podman exec asterisk asterisk -rx "odbc show all"   # connection status
+podman exec asterisk isql -v asterisk user pass     # query the DSN directly
+```
+
+With a connection up, `extconfig.conf` maps configuration families to database
+tables (realtime) and `cdr_pgsql.conf` writes CDR straight to PostgreSQL.
 
 ## Versioning
 

@@ -42,6 +42,8 @@ ARG TINI_VERSION
 # Toolchain + build dependencies.
 # CRB (codeready-builder) enabled for libedit-devel/etc; no EPEL.
 # jansson-devel NOT installed -> we use --with-jansson-bundled.
+# unixODBC-devel + libpq-devel are what make ./configure detect ODBC and
+# PostgreSQL; without them the ODBC/pgsql modules are never built.
 RUN microdnf install -y --nodocs --setopt=install_weak_deps=0 \
         --enablerepo=ubi-9-codeready-builder-rpms \
         gcc gcc-c++ make cmake autoconf automake libtool \
@@ -50,6 +52,7 @@ RUN microdnf install -y --nodocs --setopt=install_weak_deps=0 \
         shadow-utils xmlstarlet \
         openssl-devel libedit-devel libuuid-devel libxml2-devel \
         sqlite-devel ncurses-devel zlib-devel libcurl-devel \
+        unixODBC-devel libpq-devel \
     && microdnf clean all && rm -rf /var/cache/*
 
 # Static tini as PID1 (avoids an EPEL dependency at runtime)
@@ -86,13 +89,17 @@ RUN ./configure \
         --with-srtp \
         --with-crypto \
         --with-jansson-bundled \
-        --with-pjproject-bundled
+        --with-pjproject-bundled \
+        --with-odbc \
+        --with-postgres
 
 # menuselect: keep defaults, toggle selectively.
 # Common enables (RTP engine, SRTP, opus transcoder) are strict.
 # The SIP driver is chosen by $SIP_DRIVER:
 #   pjsip    -> enable chan_pjsip + res_pjsip stack
 #   chan_sip -> enable legacy chan_sip, disable the whole pjsip stack
+# ODBC/PostgreSQL modules are enabled tolerantly: they only exist once
+# ./configure found unixODBC/libpq, and the set varies across versions.
 # Disables of modules that may not exist in a given version are tolerant
 # (menuselect aborts on unknown names), so we ignore "not found" per-item.
 RUN set -eux; \
@@ -102,14 +109,20 @@ RUN set -eux; \
         --enable res_rtp_asterisk --enable res_srtp --enable codec_opus \
         --disable BUILD_NATIVE \
         menuselect.makeopts; \
+    for m in \
+        res_odbc res_odbc_transaction res_config_odbc func_odbc \
+        cdr_odbc cdr_adaptive_odbc cdr_pgsql res_config_pgsql; do \
+        menuselect/menuselect --enable "$m" menuselect.makeopts \
+            || echo "  (module unavailable in this version, skipped: $m)"; \
+    done; \
     if [ "$SIP_DRIVER" = "chan_sip" ]; then \
         menuselect/menuselect --enable chan_sip menuselect.makeopts; \
         for d in chan_pjsip res_pjsip; do \
             menuselect/menuselect --disable "$d" menuselect.makeopts \
-                || echo "  (nao encontrado, ignorado: $d)"; \
+                || echo "  (not found, skipped: $d)"; \
         done; \
         menuselect/menuselect --enable app_macro menuselect.makeopts \
-            || echo "  (app_macro indisponivel nesta versao)"; \
+            || echo "  (app_macro unavailable in this version)"; \
     else \
         menuselect/menuselect \
             --enable chan_pjsip --enable res_pjsip \
@@ -126,7 +139,7 @@ RUN set -eux; \
         res_mwi_external res_mwi_external_ami \
         res_config_ldap res_phoneprov res_pjsip_phoneprov_provider; do \
         menuselect/menuselect --disable "$m" menuselect.makeopts \
-            || echo "  (modulo inexistente nesta versao, ignorado: $m)"; \
+            || echo "  (module unavailable in this version, skipped: $m)"; \
     done
 
 # codec_opus downloads an external binary during 'make install' -> needs network
@@ -162,9 +175,12 @@ LABEL org.opencontainers.image.title="asterisk-ubi9" \
       org.opencontainers.image.licenses="MIT"
 
 # Runtime libraries only (jansson and pjproject are bundled/static in the core)
+# unixODBC provides the driver manager (and isql, handy to debug a DSN);
+# postgresql-odbc ships psqlodbcw.so, the driver referenced by odbcinst.ini.
 RUN microdnf install -y --nodocs --setopt=install_weak_deps=0 \
         openssl-libs libedit libuuid libxml2 sqlite-libs \
         ncurses-libs libcurl-minimal tzdata shadow-utils \
+        unixODBC postgresql-odbc \
     && microdnf clean all && rm -rf /var/cache/*
 
 # Fixed user/group (UID/GID 1000) to line up with host volume permissions
