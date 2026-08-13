@@ -19,7 +19,12 @@ The image matrix built by a given release is listed under each entry.
   those headers `./configure` skipped all of them silently, which ruled out
   realtime over ODBC (`extconfig.conf`) and CDR straight to PostgreSQL.
 - Runtime ships `unixODBC` (driver manager, and `isql` to debug a DSN) and
-  `postgresql-odbc` (`psqlodbcw.so`, the driver named in `odbcinst.ini`).
+  `libpq`, linked by `cdr_pgsql`/`res_config_pgsql` and by the driver.
+- **psqlodbc built from source** (`PSQLODBC_VERSION`, default
+  `REL-17_00_0010`) and copied into the runtime as `/usr/lib64/psqlodbcw.so`.
+  The `postgresql-odbc` RPM only exists in the full RHEL AppStream, which UBI
+  does not carry; building it keeps the image free of EPEL and of subscription
+  entitlements — the same reasoning already applied to libsrtp.
 - The smoke test asserts `res_odbc` is loaded, so a dependency regression fails
   the build instead of shipping quietly.
 

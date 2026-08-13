@@ -26,6 +26,7 @@ ARG CODEC_AST_TAG=ast220
 ARG CODEC_VARIANT=x86_64-core2-sse4
 ARG LIBSRTP_VERSION=2.5.0
 ARG TINI_VERSION=v0.19.0
+ARG PSQLODBC_VERSION=REL-17_00_0010
 
 ############################################################
 # STAGE 1: build
@@ -38,6 +39,7 @@ ARG CODEC_AST_TAG
 ARG CODEC_VARIANT
 ARG LIBSRTP_VERSION
 ARG TINI_VERSION
+ARG PSQLODBC_VERSION
 
 # Toolchain + build dependencies.
 # CRB (codeready-builder) enabled for libedit-devel/etc; no EPEL.
@@ -71,6 +73,20 @@ RUN curl -fsSL "https://github.com/cisco/libsrtp/archive/refs/tags/v${LIBSRTP_VE
     && ./configure --prefix=/usr --libdir=/usr/lib64 --enable-openssl \
     && make -j"$(nproc)" \
     && make -j"$(nproc)" shared_library \
+    && make install \
+    && ldconfig
+
+# psqlodbc (PostgreSQL ODBC driver) from source. The RPM lives in the full RHEL
+# AppStream, which UBI does not carry, so building it keeps the image free of
+# EPEL/entitlement requirements — same reasoning as libsrtp above. Only the
+# driver .so is needed at runtime; unixODBC (driver manager) loads it.
+WORKDIR /usr/src
+RUN curl -fsSL "https://github.com/postgresql-interfaces/psqlodbc/archive/refs/tags/${PSQLODBC_VERSION}.tar.gz" \
+        | tar xz \
+    && cd "psqlodbc-${PSQLODBC_VERSION}" \
+    && ./bootstrap \
+    && ./configure --prefix=/usr --libdir=/usr/lib64 --with-unixodbc \
+    && make -j"$(nproc)" \
     && make install \
     && ldconfig
 
@@ -175,12 +191,12 @@ LABEL org.opencontainers.image.title="asterisk-ubi9" \
       org.opencontainers.image.licenses="MIT"
 
 # Runtime libraries only (jansson and pjproject are bundled/static in the core)
-# unixODBC provides the driver manager (and isql, handy to debug a DSN);
-# postgresql-odbc ships psqlodbcw.so, the driver referenced by odbcinst.ini.
+# unixODBC: ODBC driver manager, plus isql to debug a DSN.
+# libpq: linked by cdr_pgsql/res_config_pgsql and by the psqlodbc driver.
 RUN microdnf install -y --nodocs --setopt=install_weak_deps=0 \
         openssl-libs libedit libuuid libxml2 sqlite-libs \
         ncurses-libs libcurl-minimal tzdata shadow-utils \
-        unixODBC postgresql-odbc \
+        unixODBC libpq \
     && microdnf clean all && rm -rf /var/cache/*
 
 # Fixed user/group (UID/GID 1000) to line up with host volume permissions
@@ -194,6 +210,8 @@ COPY --from=build /tini /usr/bin/tini
 COPY --from=build /staging/ /
 # libsrtp built in the build stage
 COPY --from=build /usr/lib64/libsrtp2.so* /usr/lib64/
+# PostgreSQL ODBC driver built in the build stage (path used by odbcinst.ini)
+COPY --from=build /usr/lib64/psqlodbcw.so /usr/lib64/
 
 RUN ldconfig \
     && mkdir -p /var/run/asterisk /etc/asterisk/keys \
