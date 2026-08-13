@@ -80,6 +80,15 @@ TLS (5061) is enabled and expects a cert at
 is included). On **rootless Podman**, add `--userns=keep-id` so the mounted key
 (owned by your host user) is readable by the container's `asterisk` user.
 
+## ODBC & PostgreSQL
+
+`res_odbc`, `res_config_odbc`, `func_odbc`, `cdr_odbc`, `cdr_adaptive_odbc`,
+`cdr_pgsql` and `res_config_pgsql` are built in, and the runtime carries
+`unixODBC` plus `psqlodbcw.so`. No DSN is baked in — mount `/etc/odbc.ini`,
+`/etc/odbcinst.ini` and your `res_odbc.conf`, then check it with
+`asterisk -rx "odbc show all"`. That covers realtime configuration
+(`extconfig.conf`) and CDR written straight to a database.
+
 ## Health & shutdown
 
 - **Healthcheck:** `asterisk -rx "core waitfullybooted"`.

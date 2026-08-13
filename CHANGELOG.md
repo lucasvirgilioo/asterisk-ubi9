@@ -8,6 +8,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Project versioning is independent of the Asterisk version each image ships.
 The image matrix built by a given release is listed under each entry.
 
+## [1.2.0] - 2026-08-12
+
+### Added
+- **ODBC and PostgreSQL support.** The build stage installs `unixODBC-devel`
+  and `libpq-devel`, `./configure` runs with `--with-odbc` and
+  `--with-postgres`, and the matching modules are enabled in menuselect:
+  `res_odbc`, `res_odbc_transaction`, `res_config_odbc`, `func_odbc`,
+  `cdr_odbc`, `cdr_adaptive_odbc`, `cdr_pgsql` and `res_config_pgsql`. Without
+  those headers `./configure` skipped all of them silently, which ruled out
+  realtime over ODBC (`extconfig.conf`) and CDR straight to PostgreSQL.
+- Runtime ships `unixODBC` (driver manager, and `isql` to debug a DSN) and
+  `libpq`, linked by `cdr_pgsql`/`res_config_pgsql` and by the driver.
+- **psqlodbc built from source** (`PSQLODBC_VERSION`, default
+  `REL-17_00_0010`) and copied into the runtime as `/usr/lib64/psqlodbcw.so`.
+  The `postgresql-odbc` RPM only exists in the full RHEL AppStream, which UBI
+  does not carry; building it keeps the image free of EPEL and of subscription
+  entitlements — the same reasoning already applied to libsrtp.
+- The smoke test asserts `res_odbc` is loaded, so a dependency regression fails
+  the build instead of shipping quietly.
+
+### Notes
+- Module enables are tolerant: one missing from a given Asterisk version is
+  skipped with a message instead of aborting the build.
+- No DSN is baked into the image. Provide `/etc/odbc.ini`, `/etc/odbcinst.ini`
+  and `res_odbc.conf` at runtime (volume or bind mount).
+
+### Image matrix
+| Image tag | Asterisk | SIP driver |
+| --- | --- | --- |
+| `lucasvirgilioo/asterisk-ubi9:22.10.1` | 22.10.1 | chan_pjsip |
+| `lucasvirgilioo/asterisk-ubi9:20.20.1-chan_sip` | 20.20.1 | chan_sip (legacy) |
+
 ## [1.1.1] - 2026-07-28
 
 CI, tooling and docs only — image contents are functionally unchanged from 1.1.0.
