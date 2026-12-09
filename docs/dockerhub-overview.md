@@ -15,8 +15,8 @@ modern **chan_pjsip** image (Asterisk 22) and a legacy **chan_sip** image
 
 | Tag | Asterisk | SIP driver |
 | --- | --- | --- |
-| `22.10.1`, `22`, `latest` | 22.10.1 | `chan_pjsip` |
-| `20.20.1-chan_sip`, `20-chan_sip` | 20.20.1 | `chan_sip` (legacy — removed in Asterisk 21) |
+| `22.12.0`, `22`, `latest` | 22.12.0 | `chan_pjsip` |
+| `20.22.0-chan_sip`, `20-chan_sip` | 20.22.0 | `chan_sip` (legacy — removed in Asterisk 21) |
 
 Both variants include: SRTP (libsrtp from source), `codec_opus` + `g729`/`g723`
 codecs, AMI (5038), RTP 10000-20000/udp, and self-signed TLS tooling (5061).
@@ -30,7 +30,7 @@ IMAGE=lucasvirgilioo/asterisk-ubi9
 
 podman run -d --name asterisk --network host \
   --cap-drop ALL --stop-timeout 300 \
-  "$IMAGE:22.10.1"                 # or "$IMAGE:20.20.1-chan_sip"
+  "$IMAGE:22.12.0"                 # or "$IMAGE:20.22.0-chan_sip"
 ```
 
 Docker users: replace `podman` with `docker`. `--network host` is recommended
@@ -72,7 +72,7 @@ Config lives in `/etc/asterisk`. Mount your own to override the baked defaults:
 ```bash
 podman run -d --name asterisk --network host --userns=keep-id \
   -v ./config/pjsip:/etc/asterisk:Z \
-  "$IMAGE:22.10.1"
+  "$IMAGE:22.12.0"
 ```
 
 TLS (5061) is enabled and expects a cert at

@@ -1,4 +1,4 @@
-# Default deployment: Asterisk 22.10.1 with the chan_pjsip stack.
+# Default deployment: Asterisk 22.12.0 with the chan_pjsip stack.
 # Podman-first (also works with Docker Compose).
 #
 #   podman-compose up -d
@@ -12,10 +12,10 @@ services:
       context: .
       dockerfile: Containerfile
       args:
-        AST_VERSION: "22.10.1"
+        AST_VERSION: "22.12.0"
         SIP_DRIVER: "pjsip"
         CODEC_AST_TAG: "ast220"
-    image: docker.io/lucasvirgilioo/asterisk-ubi9:22.10.1
+    image: docker.io/lucasvirgilioo/asterisk-ubi9:22.12.0
     container_name: asterisk
     # RTP straight on the host interface, no per-port proxy.
     network_mode: host

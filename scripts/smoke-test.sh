@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Boot smoke test for an asterisk-container image.
 #
-#   SIP_MOD=chan_pjsip ./scripts/smoke-test.sh asterisk:22.10.1
-#   SIP_MOD=chan_sip   ./scripts/smoke-test.sh asterisk:20.20.1-chan_sip
+#   SIP_MOD=chan_pjsip ./scripts/smoke-test.sh asterisk:22.12.0
+#   SIP_MOD=chan_sip   ./scripts/smoke-test.sh asterisk:20.22.0-chan_sip
 #
 # Runs the image on the default (bridge) network with the baked config — no
 # host networking, no volumes — so it is safe to run alongside other containers
@@ -80,8 +80,15 @@ echo ">> checking SIP is bound on 5060"
 retry "SIP not bound on 5060" sip_bound
 
 echo ">> checking codec_g729 loaded"
-cli "module show like codec_g729" | grep -q "Running" \
-  || echo "   (warn) codec_g729 not loaded"
+# Retried like the other checks (a single shot raced the module loader), but
+# still only a warning: the codec is an external binary, not built here.
+g729_deadline=$(( SECONDS + SETTLE ))
+until cli "module show like codec_g729" | grep -q "Running"; do
+  if [ "$SECONDS" -ge "$g729_deadline" ]; then
+    echo "   (warn) codec_g729 not loaded"; break
+  fi
+  sleep 2
+done
 
 # res_odbc only exists when the build stage found unixODBC headers. It loads
 # with no DSN configured, so this is a pure "was it built?" guard.

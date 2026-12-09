@@ -1,4 +1,4 @@
-# Legacy deployment: Asterisk 20.20.1 with the chan_sip channel driver.
+# Legacy deployment: Asterisk 20.22.0 with the chan_sip channel driver.
 # chan_sip was removed in Asterisk 21, so this variant pins the 20.x series.
 #
 #   podman-compose -f docker-compose.chan_sip.yml up -d
@@ -8,10 +8,10 @@ services:
       context: .
       dockerfile: Containerfile
       args:
-        AST_VERSION: "20.20.1"
+        AST_VERSION: "20.22.0"
         SIP_DRIVER: "chan_sip"
         CODEC_AST_TAG: "ast200"
-    image: docker.io/lucasvirgilioo/asterisk-ubi9:20.20.1-chan_sip
+    image: docker.io/lucasvirgilioo/asterisk-ubi9:20.22.0-chan_sip
     container_name: asterisk-chan-sip
     network_mode: host
     stop_grace_period: 300s

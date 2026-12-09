@@ -15,12 +15,12 @@ Podman-first (works with Docker too).
 
 | Image tag | Asterisk | SIP driver | Notes |
 | --- | --- | --- | --- |
-| `lucasvirgilioo/asterisk-ubi9:22.10.1` (`:22`, `:latest`) | 22.10.1 | `chan_pjsip` | Default / recommended |
-| `lucasvirgilioo/asterisk-ubi9:20.20.1-chan_sip` (`:20-chan_sip`) | 20.20.1 | `chan_sip` | Legacy — `chan_sip` was removed in Asterisk 21 |
+| `lucasvirgilioo/asterisk-ubi9:22.12.0` (`:22`, `:latest`) | 22.12.0 | `chan_pjsip` | Default / recommended |
+| `lucasvirgilioo/asterisk-ubi9:20.22.0-chan_sip` (`:20-chan_sip`) | 20.22.0 | `chan_sip` | Legacy — `chan_sip` was removed in Asterisk 21 |
 
 ```bash
-podman pull docker.io/lucasvirgilioo/asterisk-ubi9:22.10.1              # pjsip / Asterisk 22
-podman pull docker.io/lucasvirgilioo/asterisk-ubi9:20.20.1-chan_sip     # chan_sip / Asterisk 20
+podman pull docker.io/lucasvirgilioo/asterisk-ubi9:22.12.0              # pjsip / Asterisk 22
+podman pull docker.io/lucasvirgilioo/asterisk-ubi9:20.22.0-chan_sip     # chan_sip / Asterisk 20
 ```
 
 Both images share: SRTP (libsrtp from source), `codec_opus` + `g729`/`g723`
@@ -67,18 +67,18 @@ binary codecs, AMI on 5038, RTP 10000-20000/udp, and self-signed TLS tooling on
 
 ```bash
 make build            # both variants
-make build-pjsip      # lucasvirgilioo/asterisk-ubi9:22.10.1
-make build-chan-sip   # lucasvirgilioo/asterisk-ubi9:20.20.1-chan_sip
+make build-pjsip      # lucasvirgilioo/asterisk-ubi9:22.12.0
+make build-chan-sip   # lucasvirgilioo/asterisk-ubi9:20.22.0-chan_sip
 ```
 
 Or directly:
 
 ```bash
 podman build --format docker \
-  --build-arg AST_VERSION=20.20.1 \
+  --build-arg AST_VERSION=20.22.0 \
   --build-arg SIP_DRIVER=chan_sip \
   --build-arg CODEC_AST_TAG=ast200 \
-  -t docker.io/lucasvirgilioo/asterisk-ubi9:20.20.1-chan_sip .
+  -t docker.io/lucasvirgilioo/asterisk-ubi9:20.22.0-chan_sip .
 ```
 
 Build-args: `AST_VERSION`, `SIP_DRIVER` (`pjsip`|`chan_sip`), `CODEC_AST_TAG`
@@ -198,7 +198,7 @@ podman run -d --name asterisk \
   -v ./odbc.ini:/etc/odbc.ini:ro \
   -v ./odbcinst.ini:/etc/odbcinst.ini:ro \
   -v ./config/chan_sip:/etc/asterisk \
-  lucasvirgilioo/asterisk-ubi9:20.20.1-chan_sip
+  lucasvirgilioo/asterisk-ubi9:20.22.0-chan_sip
 
 podman exec asterisk asterisk -rx "odbc show all"   # connection status
 podman exec asterisk isql -v asterisk user pass     # query the DSN directly

@@ -5,22 +5,22 @@
 # Stage 2 (runtime): only runtime libraries + copied binaries/modules
 #
 # Parameterized by build-args (see docker-bake / Makefile):
-#   AST_VERSION    Asterisk version (e.g. 22.10.1, 20.20.1)
+#   AST_VERSION    Asterisk version (e.g. 22.12.0, 20.22.0)
 #   SIP_DRIVER     pjsip  -> chan_pjsip stack (Asterisk 21+; default)
 #                  chan_sip -> legacy chan_sip (Asterisk <=20 only)
 #   CODEC_AST_TAG  asterisk.hosting.lv build tag for g729/g723 (ast220, ast200, ...)
 #   CODEC_VARIANT  CPU variant of the codec binaries (x86_64-core2-sse4, x86_64-core2)
 #
 # Examples:
-#   podman build --format docker -t asterisk:22.10.1 .
+#   podman build --format docker -t asterisk:22.12.0 .
 #   podman build --format docker \
-#     --build-arg AST_VERSION=20.20.1 --build-arg SIP_DRIVER=chan_sip \
-#     --build-arg CODEC_AST_TAG=ast200 -t asterisk:20.20.1 .
+#     --build-arg AST_VERSION=20.22.0 --build-arg SIP_DRIVER=chan_sip \
+#     --build-arg CODEC_AST_TAG=ast200 -t asterisk:20.22.0 .
 #
 # All exposed ports are > 1024 -> non-root image, no CAP_NET_BIND_SERVICE.
 
-ARG UBI_IMAGE=registry.access.redhat.com/ubi9/ubi-minimal:latest
-ARG AST_VERSION=22.10.1
+ARG UBI_IMAGE=registry.access.redhat.com/ubi9/ubi-minimal:9.9
+ARG AST_VERSION=22.12.0
 ARG SIP_DRIVER=pjsip
 ARG CODEC_AST_TAG=ast220
 ARG CODEC_VARIANT=x86_64-core2-sse4
@@ -46,7 +46,8 @@ ARG PSQLODBC_VERSION
 # jansson-devel NOT installed -> we use --with-jansson-bundled.
 # unixODBC-devel + libpq-devel are what make ./configure detect ODBC and
 # PostgreSQL; without them the ODBC/pgsql modules are never built.
-RUN microdnf install -y --nodocs --setopt=install_weak_deps=0 \
+RUN microdnf upgrade -y --nodocs --setopt=install_weak_deps=0 \
+    && microdnf install -y --nodocs --setopt=install_weak_deps=0 \
         --enablerepo=ubi-9-codeready-builder-rpms \
         gcc gcc-c++ make cmake autoconf automake libtool \
         pkgconf pkgconf-pkg-config \
@@ -92,7 +93,7 @@ RUN curl -fsSL "https://github.com/postgresql-interfaces/psqlodbc/archive/refs/t
 
 # Asterisk source
 WORKDIR /usr/src
-RUN curl -fsSL "https://downloads.asterisk.org/pub/telephony/asterisk/asterisk-${AST_VERSION}.tar.gz" \
+RUN curl -fsSL "https://downloads.asterisk.org/pub/telephony/asterisk/releases/asterisk-${AST_VERSION}.tar.gz" \
         | tar xz \
     && ln -s "/usr/src/asterisk-${AST_VERSION}" /usr/src/asterisk
 
@@ -193,7 +194,12 @@ LABEL org.opencontainers.image.title="asterisk-ubi9" \
 # Runtime libraries only (jansson and pjproject are bundled/static in the core)
 # unixODBC: ODBC driver manager, plus isql to debug a DSN.
 # libpq: linked by cdr_pgsql/res_config_pgsql and by the psqlodbc driver.
-RUN microdnf install -y --nodocs --setopt=install_weak_deps=0 \
+# 'microdnf upgrade' first: the ubi-minimal base often lags behind the errata,
+# and packages it already ships (ca-certificates, krb5-libs, openssl-libs,
+# curl, pcre2, util-linux libs, ...) are otherwise never refreshed, which is
+# what image scanners report as CRITICAL/HIGH CVEs.
+RUN microdnf upgrade -y --nodocs --setopt=install_weak_deps=0 \
+    && microdnf install -y --nodocs --setopt=install_weak_deps=0 \
         openssl-libs libedit libuuid libxml2 sqlite-libs \
         ncurses-libs libcurl-minimal tzdata shadow-utils \
         unixODBC libpq \

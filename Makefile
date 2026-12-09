@@ -2,25 +2,26 @@
 #
 # Usage:
 #   make build            # build both variants
-#   make build-pjsip      # Asterisk 22.10.1 (chan_pjsip)
-#   make build-chan-sip   # Asterisk 20.20.1 (chan_sip, legacy)
+#   make build-pjsip      # Asterisk 22.12.0 (chan_pjsip)
+#   make build-chan-sip   # Asterisk 20.22.0 (chan_sip, legacy)
 #   make test-pjsip       # boot smoke test
 #   make up / make down   # run/stop the default (pjsip) via compose
 #
 # --format docker is required so Podman preserves the HEALTHCHECK instruction.
+# --pull=always: always rebuild on the newest UBI base (picks up security errata).
 
 ENGINE        ?= podman
 COMPOSE       ?= podman-compose
 IMAGE         ?= docker.io/lucasvirgilioo/asterisk-ubi9
 
 # pjsip / Asterisk 22
-PJSIP_TAG      ?= $(IMAGE):22.10.1
-PJSIP_AST      ?= 22.10.1
+PJSIP_TAG      ?= $(IMAGE):22.12.0
+PJSIP_AST      ?= 22.12.0
 PJSIP_CODEC    ?= ast220
 
 # chan_sip / Asterisk 20 (legacy)
-CHANSIP_TAG    ?= $(IMAGE):20.20.1-chan_sip
-CHANSIP_AST    ?= 20.20.1
+CHANSIP_TAG    ?= $(IMAGE):20.22.0-chan_sip
+CHANSIP_AST    ?= 20.22.0
 CHANSIP_CODEC  ?= ast200
 
 CODEC_VARIANT  ?= x86_64-core2-sse4
@@ -35,16 +36,16 @@ help: ## Show this help
 
 build: build-pjsip build-chan-sip ## Build both variants
 
-build-pjsip: ## Build Asterisk 22.10.1 (chan_pjsip)
-	$(ENGINE) build --format docker \
+build-pjsip: ## Build Asterisk 22.12.0 (chan_pjsip)
+	$(ENGINE) build --format docker --pull=always \
 	  --build-arg AST_VERSION=$(PJSIP_AST) \
 	  --build-arg SIP_DRIVER=pjsip \
 	  --build-arg CODEC_AST_TAG=$(PJSIP_CODEC) \
 	  --build-arg CODEC_VARIANT=$(CODEC_VARIANT) \
 	  -t $(PJSIP_TAG) .
 
-build-chan-sip: ## Build Asterisk 20.20.1 (chan_sip, legacy)
-	$(ENGINE) build --format docker \
+build-chan-sip: ## Build Asterisk 20.22.0 (chan_sip, legacy)
+	$(ENGINE) build --format docker --pull=always \
 	  --build-arg AST_VERSION=$(CHANSIP_AST) \
 	  --build-arg SIP_DRIVER=chan_sip \
 	  --build-arg CODEC_AST_TAG=$(CHANSIP_CODEC) \
