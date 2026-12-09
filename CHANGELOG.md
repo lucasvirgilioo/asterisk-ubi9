@@ -8,6 +8,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Project versioning is independent of the Asterisk version each image ships.
 The image matrix built by a given release is listed under each entry.
 
+## [1.3.0] - 2026-12-09
+
+Asterisk bumped to the latest release of each major, plus a security rebuild
+of the OS layer. libsrtp, psqlodbc and tini versions are unchanged.
+
+### Changed
+- **Asterisk 22.10.1 -> 22.12.0** (`chan_pjsip`, tags `22.12.0`, `22`,
+  `latest`) and **20.20.1 -> 20.22.0** (`chan_sip`, tags `20.22.0-chan_sip`,
+  `20-chan_sip`): the newest release of each major. Upstream lists no security
+  advisories in 22.11/22.12 or 20.21/20.22; these are bug-fix releases.
+- **Base pinned to `ubi9/ubi-minimal:9.9`** (was `:latest`, which had been
+  cached at 9.8). The base version is now explicit and the build reproducible.
+- Both stages run `microdnf upgrade` before installing packages, so errata
+  released after the base image was published still make it into the image.
+- `make build-*` and CI build with `--pull=always`, so a locally cached base
+  can no longer silently ship old packages.
+
+### Fixed
+- **OS-package CVEs in the published images.** Docker Scout reported
+  1 CRITICAL and 40 HIGH on `22.10.1`, all in RPMs inherited from the stale
+  UBI 9.8 base (`ca-certificates`, `krb5-libs`, `openssl-libs`,
+  `curl-minimal`/`libcurl-minimal`, `sqlite-libs`, `libxml2`, `pcre2`,
+  `libevent`, util-linux libraries, `libzstd`, `json-glib`) and none in code
+  built by this project. Rebuilt on 9.9 with the upgrade step, Trivy goes from
+  1 CRITICAL / 51 HIGH to 0 CRITICAL / 3 HIGH. The 3 left
+  (`openssl-libs` CVE-2026-107494 and CVE-2026-124709, `libpq`
+  CVE-2026-116328) have no Red Hat fix yet.
+- **Asterisk source download 404.** The tarball is now fetched from
+  `downloads.asterisk.org/.../asterisk/releases/`, which keeps every version.
+  The top-level directory only carries the current releases, so a pinned
+  version stops building as soon as a newer one ships.
+- Smoke test: the `codec_g729` check is retried over the settle window like
+  the other checks. A single shot raced the module loader and printed a
+  spurious "not loaded" warning.
+
+### Image matrix
+| Image tag | Asterisk | SIP driver |
+| --- | --- | --- |
+| `lucasvirgilioo/asterisk-ubi9:22.12.0` | 22.12.0 | chan_pjsip |
+| `lucasvirgilioo/asterisk-ubi9:20.22.0-chan_sip` | 20.22.0 | chan_sip (legacy) |
+
 ## [1.2.0] - 2026-08-12
 
 ### Added
